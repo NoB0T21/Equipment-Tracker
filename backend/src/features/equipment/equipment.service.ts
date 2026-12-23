@@ -1,5 +1,71 @@
+import { Prisma, type Catogry, type EquipmentStatus } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
 import type { IEquipment } from './equipment.type.js';
+
+export interface ListEquipmentFilters {
+  search?: string;
+  type?: Catogry;
+  status?: EquipmentStatus;
+}
+
+export const listEquipment = async ({ search, type, status }: ListEquipmentFilters) => {
+  const where: Prisma.equipmentWhereInput = {
+    deleted_at: null,
+  };
+
+  if (search) {
+    where.OR = [
+      { name: { contains: search, mode: 'insensitive' } },
+      { serialNumber: { contains: search, mode: 'insensitive' } },
+      { vendor: { contains: search, mode: 'insensitive' } },
+      { location: { contains: search, mode: 'insensitive' } },
+      { description: { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  if (type) {
+    where.category = type;
+  }
+
+  if (status) {
+    where.status = status;
+  }
+
+  return prisma.equipment.findMany({
+    where,
+    orderBy: { updated_at: 'desc' },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      purchaseDate: true,
+      warrantyEndDate: true,
+      vendor: true,
+      category: true,
+      serialNumber: true,
+      status: true,
+      assigned_to: true,
+      assignedToUser: {
+        select: {
+          id: true,
+          username: true,
+        },
+      },
+      location: true,
+      lastMaintenanceDate: true,
+      nextMaintenanceDate: true,
+      created_at: true,
+      updated_at: true,
+      updated_by: true,
+      updatedByUser: {
+        select: {
+          id: true,
+          username: true,
+        },
+      },
+    },
+  });
+};
 
 export const addEquipment = async (data: IEquipment) => {
   return prisma.equipment.create({

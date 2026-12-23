@@ -1,12 +1,62 @@
+import type { Catogry, EquipmentStatus } from "@prisma/client";
 import type { Request, Response } from "express";
 import type { createEquipmentBody, updateEquipmentBody } from "./equipment.validator.schema.js";
 import {
   addEquipment,
   getEquipmentById,
+  listEquipment,
   softDeleteEquipmentById,
   updateEquipmentById,
 } from "./equipment.service.js";
 import type { IEquipment } from "./equipment.type.js";
+
+const VALID_CATEGORIES = new Set<Catogry>([
+  "ROV",
+  "THRUSTER",
+  "CAMERA",
+  "SENSOR",
+  "BATTERY",
+  "TETHER",
+  "CONTROLLER",
+  "OTHER",
+]);
+
+const VALID_STATUSES = new Set<EquipmentStatus>([
+  "available",
+  "in_use",
+  "maintenance",
+  "retired",
+]);
+
+export const getEquipmentList = async (req: Request, res: Response) => {
+  const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+  const rawType = typeof req.query.type === "string" ? req.query.type.trim() : "";
+  const rawStatus = typeof req.query.status === "string" ? req.query.status.trim() : "";
+
+  if (rawType && !VALID_CATEGORIES.has(rawType as Catogry)) {
+    return res.status(400).json({ message: "Invalid equipment type filter" });
+  }
+  if (rawStatus && !VALID_STATUSES.has(rawStatus as EquipmentStatus)) {
+    return res.status(400).json({ message: "Invalid equipment status filter" });
+  }
+
+  try {
+    const data = await listEquipment({
+      search: search || undefined,
+      type: (rawType as Catogry) || undefined,
+      status: (rawStatus as EquipmentStatus) || undefined,
+    });
+    return res.status(200).json({
+      message: "Equipment list fetched successfully",
+      data,
+    });
+  } catch (error) {
+    console.error("List equipment error:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+};
 
 export const createEquipment = async (
   req: Request<Record<string, never>, unknown, createEquipmentBody>,
