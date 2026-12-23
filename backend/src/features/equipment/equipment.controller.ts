@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
-import type { createEquipmentBody } from "./equipment.validator.schema.js";
-import { addEquipment } from "./equipment.service.js";
-import { IEquipment } from "./equipment.type.js";
+import type { createEquipmentBody, updateEquipmentBody } from "./equipment.validator.schema.js";
+import { addEquipment, getEquipmentById, updateEquipmentById } from "./equipment.service.js";
+import type { IEquipment } from "./equipment.type.js";
 
 export const createEquipment = async (
   req: Request<Record<string, never>, unknown, createEquipmentBody>,
@@ -40,6 +40,7 @@ export const createEquipment = async (
       location,
       lastMaintenanceDate,
       nextMaintenanceDate,
+      updated_by: req.user?.id
     };
     const result = await addEquipment(data);
     return res.status(201).json({
@@ -52,3 +53,61 @@ export const createEquipment = async (
     });
   }
 }
+
+export const getEquipment = async (
+  req: Request<{ id: string }>,
+  res: Response,
+) => {
+  const { id } = req.params;
+  if (!id) {
+    return res.status(400).json({ message: "Equipment id is required" });
+  }
+
+  try {
+    const result = await getEquipmentById(id);
+    if (!result) {
+      return res.status(404).json({ message: "Equipment not found" });
+    }
+    return res.status(200).json({
+      message: "Equipment fetched successfully",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Get equipment error:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+};
+
+export const updateEquipment = async (
+  req: Request<{ id: string }, unknown, updateEquipmentBody>,
+  res: Response,
+) => {
+  const { id } = req.params;
+  if (!id) {
+    return res.status(400).json({ message: "Equipment id is required" });
+  }
+
+  try {
+    const data = {...req.body, updated_by: req.user?.id}
+    const result = await updateEquipmentById(id, data);
+    return res.status(200).json({
+      message: "Equipment updated successfully",
+      data: result,
+    });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2025"
+    ) {
+      return res.status(404).json({ message: "Equipment not found" });
+    }
+    console.error("Update equipment error:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+};

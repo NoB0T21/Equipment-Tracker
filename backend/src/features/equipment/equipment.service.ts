@@ -16,10 +16,71 @@ export const addEquipment = async (data: IEquipment) => {
       location: data?.location,
       lastMaintenanceDate: data?.lastMaintenanceDate,
       nextMaintenanceDate: data?.nextMaintenanceDate,
+      updated_by: data.updated_by,
     },
     select: {
       id: true,
       name: true,
+    },
+  });
+};
+
+export const getEquipmentById = async (id: string) => {
+  return prisma.equipment.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      purchaseDate: true,
+      warrantyEndDate: true,
+      vendor: true,
+      category: true,
+      serialNumber: true,
+      status: true,
+      assigned_to: true,
+      assignedToUser: {
+        select: {
+          id: true,
+          username: true,
+        },
+      },
+      location: true,
+      lastMaintenanceDate: true,
+      nextMaintenanceDate: true,
+      created_at: true,
+      updated_at: true,
+      updated_by: true,
+      updatedByUser: {
+        select: {
+          id: true,
+          username: true,
+        },
+      },
+    },
+  });
+};
+
+export const updateEquipmentById = async (id: string, data: Partial<IEquipment>) => {
+  return prisma.equipment.update({
+    where: { id },
+    data,
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      purchaseDate: true,
+      warrantyEndDate: true,
+      vendor: true,
+      category: true,
+      serialNumber: true,
+      status: true,
+      assigned_to: true,
+      location: true,
+      lastMaintenanceDate: true,
+      nextMaintenanceDate: true,
+      created_at: true,
+      updated_at: true,
     },
   });
 };

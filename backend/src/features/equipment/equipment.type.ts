@@ -23,4 +23,5 @@ export interface IEquipment {
   location?: string;
   lastMaintenanceDate?: Date;
   nextMaintenanceDate?: Date;
+  updated_by?: string
 }

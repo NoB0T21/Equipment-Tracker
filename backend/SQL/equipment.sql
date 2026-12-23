@@ -16,7 +16,9 @@ CREATE TABLE IF NOT EXIST equipment(
   lastMaintenanceDate DATE,
   nextMaintenanceDate DATE,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  deleted_at TIMESTAMP,
+  updated_by UUID REFERENCES users(id)
 );
 
 CREATE INDEX idx_equipment_status ON equipment(status);

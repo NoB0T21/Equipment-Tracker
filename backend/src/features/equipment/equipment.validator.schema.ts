@@ -15,3 +15,10 @@ export const createEquipmentSchema = z.object({
   nextMaintenanceDate:z.coerce.date().optional(),
 });
 export type createEquipmentBody = z.infer<typeof createEquipmentSchema>;
+
+export const updateEquipmentSchema = createEquipmentSchema
+  .extend({
+    status: z.enum(['available', 'in_use', 'maintenance', 'retired']),
+  })
+  .partial();
+export type updateEquipmentBody = z.infer<typeof updateEquipmentSchema>;

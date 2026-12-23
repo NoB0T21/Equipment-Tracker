@@ -29,11 +29,13 @@ enum Catogry {
 }
 
 model users {
-  id         String   @id @default(uuid()) @db.Uuid
-  username   String   @unique
-  password   String
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
+  id                String      @id @default(uuid()) @db.Uuid
+  username          String      @unique
+  password          String
+  created_at        DateTime    @default(now())
+  updated_at        DateTime    @updatedAt
+  assignedEquipment equipment[] @relation("EquipmentAssignedTo")
+  updatedEquipment  equipment[] @relation("EquipmentUpdatedBy")
 }
 
 model equipment {
@@ -46,11 +48,15 @@ model equipment {
   category            Catogry
   serialNumber        String          @unique @map("serialnumber")
   status              EquipmentStatus @default(available)
-  assigned_to         String?
+  assigned_to         String?         @db.Uuid
+  assignedToUser      users?          @relation("EquipmentAssignedTo", fields: [assigned_to], references: [id])
   location            String?
   lastMaintenanceDate DateTime?       @map("lastmaintenancedate") @db.Date
   nextMaintenanceDate DateTime?       @map("nextmaintenancedate") @db.Date
 
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @updatedAt
+  deleted_at    DateTime?
+  updated_by    String?   @db.Uuid
+  updatedByUser users?    @relation("EquipmentUpdatedBy", fields: [updated_by], references: [id])
 }

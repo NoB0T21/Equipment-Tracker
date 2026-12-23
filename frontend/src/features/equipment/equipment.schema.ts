@@ -49,3 +49,11 @@ export const createEquipmentSchema = z.object({
 });
 
 export type CreateEquipmentFormValues = z.infer<typeof createEquipmentSchema>;
+
+export const updateEquipmentSchema = createEquipmentSchema
+  .extend({
+    status: z.enum(EQUIPMENT_STATUSES),
+  })
+  .partial();
+
+export type UpdateEquipmentFormValues = z.infer<typeof updateEquipmentSchema>;
