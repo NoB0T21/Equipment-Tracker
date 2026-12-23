@@ -1,6 +1,7 @@
 import app from './app.js';
 import dotenv from 'dotenv';
 import http from "node:http";
+import { closeWebSocketServer, initWebSocketServer } from './features/realtime/socket.js';
 
 dotenv.config();
 
@@ -10,6 +11,7 @@ let server: http.Server | undefined;
 const start = async () => {
   try {
     server = http.createServer(app);
+    initWebSocketServer(server);
     server.listen({ port: PORT, host: '0.0.0.0' }, () => {
       console.log(`Backend server running at http://localhost:${PORT}`);
     });
@@ -22,6 +24,8 @@ const start = async () => {
 const shutdown = async (signal: string) => {
   try {
     console.log(`Received ${signal}. Starting graceful shutdown...`);
+
+    await closeWebSocketServer();
 
     if (server) {
       await new Promise<void>((resolve, reject) => {

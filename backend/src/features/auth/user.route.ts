@@ -1,5 +1,5 @@
 import express from "express";
-import { login, logout, register } from "./user.controller.js";
+import { getSession, login, logout, register } from "./user.controller.js";
 import validator from "../../middleware/validator.js";
 import { registerUserSchema } from "./user.validation.schema.js";
 import auth from "../../middleware/auth.js";
@@ -17,6 +17,12 @@ authRoute.post(
   '/me',
   validator(registerUserSchema),
   login
+)
+
+authRoute.get(
+  '/me',
+  auth,
+  getSession
 )
 
 authRoute.get(

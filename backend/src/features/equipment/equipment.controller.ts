@@ -9,6 +9,7 @@ import {
   updateEquipmentById,
 } from "./equipment.service.js";
 import type { IEquipment } from "./equipment.type.js";
+import { emitEquipmentEvent } from "../realtime/socket.js";
 
 const VALID_CATEGORIES = new Set<Catogry>([
   "ROV",
@@ -98,6 +99,7 @@ export const createEquipment = async (
       updated_by: req.user?.id
     };
     const result = await addEquipment(data);
+    emitEquipmentEvent("equipment:created", result);
     return res.status(201).json({
       message: "Equipment created successfully",
       data: result,
@@ -147,6 +149,7 @@ export const updateEquipment = async (
   try {
     const data = {...req.body, updated_by: req.user?.id}
     const result = await updateEquipmentById(id, data);
+    emitEquipmentEvent("equipment:updated", result);
     return res.status(200).json({
       message: "Equipment updated successfully",
       data: result,
@@ -178,6 +181,7 @@ export const deleteEquipment = async (
 
   try {
     const result = await softDeleteEquipmentById(id, req.user?.id);
+    emitEquipmentEvent("equipment:deleted", result);
     return res.status(200).json({
       message: "Equipment deleted successfully",
       data: result,

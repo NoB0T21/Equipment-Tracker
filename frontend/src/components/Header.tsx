@@ -1,6 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api.ts';
+import { AUTH_SESSION_QUERY_KEY } from './AuthGuards.tsx';
+import {
+  connectEquipmentSocket,
+  disconnectEquipmentSocket,
+  subscribeEquipmentEvents,
+  subscribeSocketReconnect,
+  subscribeSocketStatus,
+  type SocketStatus,
+} from '../lib/socket.ts';
 import {
   EQUIPMENT_CATEGORIES,
   EQUIPMENT_STATUSES,
@@ -22,34 +32,76 @@ interface HeaderProps {
 
 export default function Header({ filters }: HeaderProps) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [socketStatus, setSocketStatus] = useState<SocketStatus>('connecting');
+
+  useEffect(() => {
+    const unsubStatus = subscribeSocketStatus(setSocketStatus);
+    const unsubEvents = subscribeEquipmentEvents(() => {
+      queryClient.invalidateQueries({ queryKey: ['equipment'] });
+    });
+    const unsubReconnect = subscribeSocketReconnect(() => {
+      queryClient.refetchQueries({ queryKey: ['equipment'] });
+    });
+
+    connectEquipmentSocket();
+
+    return () => {
+      unsubStatus();
+      unsubEvents();
+      unsubReconnect();
+    };
+  }, [queryClient]);
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
+    disconnectEquipmentSocket();
     try {
       await api.get('/auth/logout');
     } catch {
-      // Clear local session even if the logout request fails
     } finally {
       localStorage.removeItem('token');
+      queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, null);
+      queryClient.removeQueries({ queryKey: ['equipment'] });
       setIsLoggingOut(false);
-      navigate('/login');
+      navigate('/login', { replace: true });
     }
   };
 
   const hasActiveFilters =
     Boolean(filters?.search.trim()) || Boolean(filters?.type) || Boolean(filters?.status);
 
+  const isLive = socketStatus === 'live';
+
   return (
     <header className="border-b border-slate-800 bg-slate-900">
       <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            to="/dashboard"
-            className="text-lg font-bold tracking-tight text-slate-100 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded sm:text-xl"
-          >
-            Equipment Tracker
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/dashboard"
+              className="text-lg font-bold tracking-tight text-slate-100 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded sm:text-xl"
+            >
+              Equipment Tracker
+            </Link>
+            <span
+              role="status"
+              aria-live="polite"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                isLive
+                  ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+                  : 'border-amber-500/30 bg-amber-500/15 text-amber-300'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isLive ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'
+                }`}
+              />
+              {isLive ? 'Live' : 'Reconnecting'}
+            </span>
+          </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
             <Link

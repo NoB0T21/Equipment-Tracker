@@ -1,7 +1,9 @@
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { api } from '../../../lib/api.ts';
+import { AUTH_SESSION_QUERY_KEY } from '../../../components/AuthGuards.tsx';
 import { registerSchema, type RegisterFormValues } from '../auth.schema.ts';
 
 interface RegisterPayload {
@@ -15,6 +17,7 @@ interface RegisterResponse {
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [userName, setUserName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -51,7 +54,10 @@ export default function RegisterPage() {
     try {
       const { data } = await api.post<RegisterResponse>('/auth/register', payload);
       if (data) {
-        navigate('/dashboard');
+        queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, {
+          authenticated: true,
+        });
+        navigate('/dashboard', { replace: true });
       }
     } catch (error) {
       if (axios.isAxiosError<RegisterResponse>(error)) {

@@ -1,7 +1,9 @@
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { api } from '../../../lib/api.ts';
+import { AUTH_SESSION_QUERY_KEY } from '../../../components/AuthGuards.tsx';
 import { loginSchema, type LoginFormValues } from '../auth.schema.ts';
 
 interface AuthCredentials {
@@ -20,6 +22,7 @@ interface AuthResponse {
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [userName, setUserName] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -53,7 +56,11 @@ export default function LoginPage() {
       if (data.token) {
         localStorage.setItem('token', data.token);
       }
-      navigate('/dashboard');
+      queryClient.setQueryData(AUTH_SESSION_QUERY_KEY, {
+        authenticated: true,
+        user: data.user,
+      });
+      navigate('/dashboard', { replace: true });
     } catch (error) {
       if (axios.isAxiosError<AuthResponse>(error)) {
         setSubmitError(error.response?.data?.message || 'Invalid username or password');

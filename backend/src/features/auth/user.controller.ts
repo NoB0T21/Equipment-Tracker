@@ -80,6 +80,13 @@ export const login = async (req: Request, res: Response) => {
     }
 };
 
+export const getSession = async (req: Request, res: Response) => {
+    return res.status(200).json({
+        authenticated: true,
+        user: req.user,
+    });
+};
+
 export const logout = async (req: Request, res: Response) => {
     try {
         res.clearCookie('ARt325-JWT');
