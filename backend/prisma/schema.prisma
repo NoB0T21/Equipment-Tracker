@@ -6,10 +6,51 @@ datasource db {
   provider = "postgresql"
 }
 
+enum EquipmentStatus {
+  available
+  in_use
+  maintenance
+  retired
+
+  @@map("equipmentstatus")
+}
+
+enum Catogry {
+  ROV
+  THRUSTER
+  CAMERA
+  SENSOR
+  BATTERY
+  TETHER
+  CONTROLLER
+  OTHER
+
+  @@map("catogry")
+}
+
 model users {
   id         String   @id @default(uuid()) @db.Uuid
   username   String   @unique
   password   String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model equipment {
+  id                  String          @id @default(uuid()) @db.Uuid
+  name                String
+  description         String?
+  purchaseDate        DateTime        @map("purchasedate") @db.Date
+  warrantyEndDate     DateTime?       @map("warrantyenddate") @db.Date
+  vendor              String?
+  category            Catogry
+  serialNumber        String          @unique @map("serialnumber")
+  status              EquipmentStatus @default(available)
+  assigned_to         String?
+  location            String?
+  lastMaintenanceDate DateTime?       @map("lastmaintenancedate") @db.Date
+  nextMaintenanceDate DateTime?       @map("nextmaintenancedate") @db.Date
+
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 }
