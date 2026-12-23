@@ -1,28 +1,43 @@
-import express, { type Request, type Response } from 'express';
-import cors from 'cors';
+import app from './app.js';
 import dotenv from 'dotenv';
+import http from "node:http";
 
 dotenv.config();
 
-const app = express();
 const PORT = Number(process.env.PORT) || 5000;
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+let server: http.Server | undefined;
 
-app.use(
-  cors({
-    origin: CLIENT_URL,
-    credentials: true,
-  }),
-);
-app.use(express.json());
+const start = async () => {
+  try {
+    server = http.createServer(app);
+    server.listen({ port: PORT, host: '0.0.0.0' }, () => {
+      console.log(`Backend server running at http://localhost:${PORT}`);
+    });
+  } catch (err) {
+    console.error("Error during server startup:", err);
+    process.exit(1);
+  }
+};
 
-app.get('/api/health', (_req: Request, res: Response) => {
-  res.json({
-    status: 'ok',
-    timestamp: new Date().toISOString(),
-  });
-});
+const shutdown = async (signal: string) => {
+  try {
+    console.log(`Received ${signal}. Starting graceful shutdown...`);
 
-app.listen(PORT, () => {
-  console.log(`Backend server running at http://localhost:${PORT}`);
-});
+    if (server) {
+      await new Promise<void>((resolve, reject) => {
+        server!.close((err) => (err ? reject(err) : resolve()));
+      });
+    }
+
+    console.log("Server closed successfully");
+    process.exit(0);
+  } catch (err) {
+    console.error("Error during shutdown", err);
+    process.exit(1);
+  }
+};
+
+process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => shutdown("SIGINT"));
+
+start();

@@ -5,3 +5,11 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+model users {
+  id         String   @id @default(uuid()) @db.Uuid
+  username   String   @unique
+  password   String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
