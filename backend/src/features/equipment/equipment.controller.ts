@@ -1,6 +1,11 @@
 import type { Request, Response } from "express";
 import type { createEquipmentBody, updateEquipmentBody } from "./equipment.validator.schema.js";
-import { addEquipment, getEquipmentById, updateEquipmentById } from "./equipment.service.js";
+import {
+  addEquipment,
+  getEquipmentById,
+  softDeleteEquipmentById,
+  updateEquipmentById,
+} from "./equipment.service.js";
 import type { IEquipment } from "./equipment.type.js";
 
 export const createEquipment = async (
@@ -106,6 +111,37 @@ export const updateEquipment = async (
       return res.status(404).json({ message: "Equipment not found" });
     }
     console.error("Update equipment error:", error);
+    return res.status(500).json({
+      message: "Internal server error",
+    });
+  }
+};
+
+export const deleteEquipment = async (
+  req: Request<{ id: string }>,
+  res: Response,
+) => {
+  const { id } = req.params;
+  if (!id) {
+    return res.status(400).json({ message: "Equipment id is required" });
+  }
+
+  try {
+    const result = await softDeleteEquipmentById(id, req.user?.id);
+    return res.status(200).json({
+      message: "Equipment deleted successfully",
+      data: result,
+    });
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2025"
+    ) {
+      return res.status(404).json({ message: "Equipment not found" });
+    }
+    console.error("Delete equipment error:", error);
     return res.status(500).json({
       message: "Internal server error",
     });

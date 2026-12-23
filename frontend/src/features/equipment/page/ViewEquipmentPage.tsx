@@ -1,5 +1,7 @@
-import { Link, useParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import axios from 'axios';
 import Header from '../../../components/Header.tsx';
 import { api } from '../../../lib/api.ts';
 
@@ -20,6 +22,7 @@ interface EquipmentItem {
   nextMaintenanceDate?: string | null;
   created_at: string;
   updated_at: string;
+  deleted_at?: string | null;
   updated_by?: string | null;
   updatedByUser?: { id: string; username: string } | null;
 }
@@ -43,6 +46,30 @@ const formatDate = (value?: string | null) => {
 
 export default function ViewEquipmentPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleDelete = async () => {
+    if (!id) return;
+    const confirmed = window.confirm('Are you sure you want to delete this equipment?');
+    if (!confirmed) return;
+
+    setDeleteError(null);
+    setIsDeleting(true);
+    try {
+      await api.delete(`/equipment/${id}`);
+      navigate('/dashboard');
+    } catch (error) {
+      if (axios.isAxiosError<{ message?: string }>(error)) {
+        setDeleteError(error.response?.data?.message || 'Failed to delete equipment');
+      } else {
+        setDeleteError('Failed to delete equipment');
+      }
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ['equipment', id],
@@ -60,13 +87,28 @@ export default function ViewEquipmentPage() {
         <div className="mb-6 flex items-center justify-between gap-3">
           <h2 className="text-2xl font-bold tracking-tight">Equipment Details</h2>
           <div className="flex items-center gap-2">
-            {data && (
-              <Link
-                to={`/equipment/${data.id}/edit`}
-                className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-              >
-                Edit
-              </Link>
+            {data && !data.deleted_at && (
+              <>
+                <Link
+                  to={`/equipment/${data.id}/edit`}
+                  className="rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+                >
+                  Edit
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={isDeleting}
+                  className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-sm font-medium text-red-300 transition hover:bg-red-500/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isDeleting ? 'Deleting...' : 'Delete'}
+                </button>
+              </>
+            )}
+            {data?.deleted_at && (
+              <span className="inline-flex items-center rounded-full border border-red-500/40 bg-red-500/10 px-2.5 py-0.5 text-xs font-medium text-red-300">
+                Deleted
+              </span>
             )}
             <Link
               to="/dashboard"
@@ -78,6 +120,14 @@ export default function ViewEquipmentPage() {
         </div>
 
         <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6 sm:p-8 shadow-xl">
+          {deleteError && (
+            <div
+              role="alert"
+              className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+            >
+              {deleteError}
+            </div>
+          )}
           {isLoading && <p className="text-sm text-slate-400">Loading equipment details...</p>}
 
           {isError && (

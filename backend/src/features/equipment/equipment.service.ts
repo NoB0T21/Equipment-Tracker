@@ -50,6 +50,7 @@ export const getEquipmentById = async (id: string) => {
       nextMaintenanceDate: true,
       created_at: true,
       updated_at: true,
+      deleted_at: true,
       updated_by: true,
       updatedByUser: {
         select: {
@@ -81,6 +82,24 @@ export const updateEquipmentById = async (id: string, data: Partial<IEquipment>)
       nextMaintenanceDate: true,
       created_at: true,
       updated_at: true,
+    },
+  });
+};
+
+export const softDeleteEquipmentById = async (id: string, updatedBy?: string) => {
+  const now = new Date();
+  return prisma.equipment.update({
+    where: { id },
+    data: {
+      deleted_at: now,
+      updated_at: now,
+      updated_by: updatedBy,
+    },
+    select: {
+      id: true,
+      deleted_at: true,
+      updated_at: true,
+      updated_by: true,
     },
   });
 };
