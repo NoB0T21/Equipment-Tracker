@@ -46,7 +46,7 @@ export const login = async (req: Request, res: Response) => {
     }
 
     try {
-        const user:User = await findUserByUserName(username);
+        const user: User | null = await findUserByUserName(username);
         if (!user) {
             return res.status(401).json({
                 message: "password or username invalid",

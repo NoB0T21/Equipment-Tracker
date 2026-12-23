@@ -8,7 +8,7 @@ RUN npm ci
 COPY . .
 
 RUN npx prisma generate
-RUN NODE_OPTIONS="--max-old-space-size=1024" npm run build
+RUN npm run build
 
 EXPOSE 5000
 

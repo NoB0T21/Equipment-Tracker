@@ -1,4 +1,5 @@
 import { prisma } from '../../lib/prisma.js';
+import { UserPayload } from './types.js';
 import type { registerUserBody } from './user.validation.schema.js';
 
 export const findUserByUserName = async (username: string) => {
@@ -26,5 +27,5 @@ export const createUser = async (data: registerUserBody) => {
       created_at: true,
       updated_at: true,
     },
-  });
+  }) as unknown as UserPayload;
 };
