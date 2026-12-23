@@ -1,4 +1,4 @@
-import { object, z } from "zod";
+import { z } from "zod";
 
 export const createEquipmentSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters").max(255, "Name must be at most 255 characters"),
