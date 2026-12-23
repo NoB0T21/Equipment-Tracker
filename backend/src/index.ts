@@ -36,7 +36,7 @@ const shutdown = async (signal: string) => {
     console.log("Server closed successfully");
     process.exit(0);
   } catch (err) {
-    console.error("Error during shutdown", err);
+    console.error("Error during shutdown !!", err);
     process.exit(1);
   }
 };
