@@ -1,9 +1,11 @@
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useMutation } from '@tanstack/react-query';
+import axios from 'axios';
+import { api } from '../../../lib/api.ts';
+import { loginSchema, type LoginFormValues } from '../auth.schema.ts';
 
 interface AuthCredentials {
-  userName: string;
+  username: string;
   password: string;
 }
 
@@ -16,56 +18,51 @@ interface AuthResponse {
   };
 }
 
-async function loginRequest(credentials: AuthCredentials): Promise<AuthResponse> {
-  const response = await fetch('/api/auth/me', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(credentials),
-  });
-
-  const data = (await response.json().catch(() => ({}))) as AuthResponse;
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Invalid username or password');
-  }
-
-  return data;
-}
-
 export default function LoginPage() {
   const navigate = useNavigate();
   const [userName, setUserName] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<{ userName?: string; password?: string }>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const mutation = useMutation({
-    mutationFn: loginRequest,
-    onSuccess: (data) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSubmitError(null);
+    const result = loginSchema.safeParse({ userName, password });
+    if (!result.success) {
+      const errors: Partial<Record<keyof LoginFormValues, string>> = {};
+      for (const issue of result.error.issues) {
+        const field = issue.path[0] as keyof LoginFormValues;
+        if (field && !errors[field]) {
+          errors[field] = issue.message;
+        }
+      }
+      setFieldErrors(errors);
+      return;
+    }
+    setFieldErrors({});
+    const payload: AuthCredentials = {
+      username: result.data.userName,
+      password: result.data.password,
+    };
+    setIsSubmitting(true);
+    try {
+      const { data } = await api.post<AuthResponse>('/auth/me', payload);
       if (data.token) {
         localStorage.setItem('token', data.token);
       }
-      navigate('/');
-    },
-  });
-
-  const validate = () => {
-    const errors: { userName?: string; password?: string } = {};
-    if (userName.trim().length < 2) {
-      errors.userName = 'Username must be at least 2 characters.';
+      navigate('/dashboard');
+    } catch (error) {
+      if (axios.isAxiosError<AuthResponse>(error)) {
+        setSubmitError(error.response?.data?.message || 'Invalid username or password');
+      } else {
+        setSubmitError('Invalid username or password');
+      }
+    } finally {
+      setIsSubmitting(false);
     }
-    if (password.length < 6) {
-      errors.password = 'Password must be at least 6 characters.';
-    }
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!validate()) return;
-    mutation.mutate({ userName: userName.trim(), password });
   };
 
   return (
@@ -78,12 +75,12 @@ export default function LoginPage() {
           </p>
         </header>
 
-        {mutation.isError && (
+        {submitError && (
           <div
             role="alert"
             className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
           >
-            {mutation.error.message}
+            {submitError}
           </div>
         )}
 
@@ -145,10 +142,10 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={mutation.isPending}
+            disabled={isSubmitting}
             className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {mutation.isPending ? 'Signing in...' : 'Sign in'}
+            {isSubmitting ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
 

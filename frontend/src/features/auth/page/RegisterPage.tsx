@@ -1,31 +1,16 @@
 import { type FormEvent, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useMutation } from '@tanstack/react-query';
+import axios from 'axios';
+import { api } from '../../../lib/api.ts';
+import { registerSchema, type RegisterFormValues } from '../auth.schema.ts';
 
 interface RegisterPayload {
-  userName: string;
+  username: string;
   password: string;
 }
 
 interface RegisterResponse {
   message?: string;
-}
-
-async function registerRequest(payload: RegisterPayload): Promise<RegisterResponse> {
-  const response = await fetch('/api/auth/register', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
-    body: JSON.stringify(payload),
-  });
-
-  const data = (await response.json().catch(() => ({}))) as RegisterResponse;
-
-  if (!response.ok) {
-    throw new Error(data.message || 'Registration failed');
-  }
-
-  return data;
 }
 
 export default function RegisterPage() {
@@ -39,49 +24,44 @@ export default function RegisterPage() {
     password?: string;
     confirmPassword?: string;
   }>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const mutation = useMutation({
-    mutationFn: registerRequest,
-    onSuccess: () => {
-      navigate('/login');
-    },
-  });
-
-  const validate = () => {
-    const errors: {
-      userName?: string;
-      password?: string;
-      confirmPassword?: string;
-    } = {};
-
-    if (userName.trim().length < 2) {
-      errors.userName = 'Username must be at least 2 characters.';
-    }
-
-    if (password.length < 6) {
-      errors.password = 'Password must be at least 6 characters.';
-    } else if (
-      !/[A-Z]/.test(password) ||
-      !/[a-z]/.test(password) ||
-      !/[0-9]/.test(password) ||
-      !/[^A-Za-z0-9]/.test(password)
-    ) {
-      errors.password =
-        'Use uppercase, lowercase, a number, and a special character.';
-    }
-
-    if (confirmPassword !== password) {
-      errors.confirmPassword = 'Passwords do not match.';
-    }
-
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!validate()) return;
-    mutation.mutate({ userName: userName.trim(), password });
+    setSubmitError(null);
+    const result = registerSchema.safeParse({ userName, password, confirmPassword });
+    if (!result.success) {
+      const errors: Partial<Record<keyof RegisterFormValues, string>> = {};
+      for (const issue of result.error.issues) {
+        const field = issue.path[0] as keyof RegisterFormValues;
+        if (field && !errors[field]) {
+          errors[field] = issue.message;
+        }
+      }
+      setFieldErrors(errors);
+      return;
+    }
+    setFieldErrors({});
+    const payload: RegisterPayload = {
+      username: result.data.userName,
+      password: result.data.password,
+    };
+    setIsSubmitting(true);
+    try {
+      const { data } = await api.post<RegisterResponse>('/auth/register', payload);
+      if (data) {
+        navigate('/dashboard');
+      }
+    } catch (error) {
+      if (axios.isAxiosError<RegisterResponse>(error)) {
+        setSubmitError(error.response?.data?.message || 'Registration failed');
+      } else {
+        setSubmitError('Registration failed');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -94,12 +74,12 @@ export default function RegisterPage() {
           </p>
         </header>
 
-        {mutation.isError && (
+        {submitError && (
           <div
             role="alert"
             className="mb-4 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
           >
-            {mutation.error.message}
+            {submitError}
           </div>
         )}
 
@@ -189,10 +169,10 @@ export default function RegisterPage() {
 
           <button
             type="submit"
-            disabled={mutation.isPending}
+            disabled={isSubmitting}
             className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {mutation.isPending ? 'Creating account...' : 'Register'}
+            {isSubmitting ? 'Creating account...' : 'Register'}
           </button>
         </form>
 
